@@ -1,5 +1,5 @@
 import { supabase } from "../supabase.js";
-import { obtenerUsuarioID } from "../usuarioID.js";
+import { obtenerSocioID } from "../socioID.js";
 
 
 /*
@@ -41,7 +41,7 @@ OBTENER TICKETS
 
 export async function obtenerTickets(eventoID) {
 
-  const socioid = obtenerUsuarioID();
+  const socioid = await obtenerSocioID();
 
   if (!socioid) {
     console.error("No se pudo obtener el ID del socio.");
