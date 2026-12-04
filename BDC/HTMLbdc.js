@@ -64,7 +64,7 @@ export const HTMLbdc = `
     class="evento-buy-btn"
     type="button"
   >
-    Comprar entrada
+    Realizar compra
   </button>
 
 
