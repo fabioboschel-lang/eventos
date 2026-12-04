@@ -95,16 +95,6 @@ export async function Tarjeta(app) {
             </div>
           </div>
 
-          <label for="form-checkout__issuer">Banco/emisor</label>
-          <select id="form-checkout__issuer" autocomplete="off">
-            <option value="">Seleccioná el emisor</option>
-          </select>
-
-          <label for="form-checkout__installments">Cuotas</label>
-          <select id="form-checkout__installments" required>
-            <option value="">Seleccioná las cuotas</option>
-          </select>
-
           <label for="form-checkout__identificationType">Tipo de documento</label>
           <select id="form-checkout__identificationType" required>
             <option value="">Seleccioná el tipo</option>
@@ -183,14 +173,6 @@ export async function Tarjeta(app) {
           id: "form-checkout__cardholderName",
           placeholder: "Nombre como figura en la tarjeta"
         },
-        issuer: {
-          id: "form-checkout__issuer",
-          placeholder: "Banco emisor"
-        },
-        installments: {
-          id: "form-checkout__installments",
-          placeholder: "Cuotas"
-        },
         identificationType: {
           id: "form-checkout__identificationType",
           placeholder: "Tipo de documento"
@@ -224,9 +206,7 @@ export async function Tarjeta(app) {
 
           const {
             token,
-            issuerId,
             paymentMethodId,
-            installments,
             identificationType,
             identificationNumber
           } = cardFormInstance.getCardFormData();
@@ -251,8 +231,7 @@ export async function Tarjeta(app) {
             })),
             card_token: token,
             payment_method_id: paymentMethodId,
-            issuer_id: issuerId || undefined,
-            installments: Number(installments),
+            installments: 1,
             payer_identification: {
               type: identificationType,
               number: identificationNumber
