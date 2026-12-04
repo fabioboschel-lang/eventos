@@ -97,11 +97,9 @@ export function MetodoPago(app) {
     mercadoPago.setAttribute("aria-pressed", String(esMercadoPago));
     tarjeta.setAttribute("aria-pressed", String(!esMercadoPago));
 
-    aviso.textContent = esMercadoPago
-      ? ""
-      : "El pago con tarjeta todavía no está disponible.";
-    continuar.disabled = !esMercadoPago;
-    continuar.textContent = esMercadoPago ? "Continuar" : "Próximamente";
+    aviso.textContent = "";
+    continuar.disabled = false;
+    continuar.textContent = "Continuar";
   };
 
   mercadoPago.addEventListener("click", () => seleccionar("mercado_pago"));
@@ -109,6 +107,8 @@ export function MetodoPago(app) {
   continuar.addEventListener("click", () => {
     if (metodoSeleccionado === "mercado_pago") {
       continuarConMercadoPago();
+    } else {
+      navigate("tarjeta");
     }
   });
 
