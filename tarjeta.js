@@ -113,7 +113,8 @@ export async function Tarjeta(app) {
           <label for="form-checkout__identificationNumber">Número de documento</label>
           <input type="text" id="form-checkout__identificationNumber" inputmode="numeric" autocomplete="off" required />
 
-          <input type="hidden" id="form-checkout__cardholderEmail" />
+          <label for="form-checkout__cardholderEmail">Correo electrónico</label>
+          <input type="email" id="form-checkout__cardholderEmail" autocomplete="email" readonly />
 
           <p class="tarjeta-seguridad">Los datos de la tarjeta se ingresan en campos seguros de Mercado Pago. Passflow no recibe ni almacena el número de tarjeta ni el código de seguridad.</p>
           <p class="tarjeta-mensaje" id="tarjetaMensaje" role="status" aria-live="polite"></p>
