@@ -203,6 +203,9 @@ export async function obtenerTickets(eventoID) {
     ========================================================
     */
 
+    const cantidadAnterior =
+      cantidadesSeleccionadas[tipo]?.cantidad ?? 0;
+
     cantidadesSeleccionadas[
       tipo
     ] = {
@@ -211,7 +214,7 @@ export async function obtenerTickets(eventoID) {
         Number(valor),
 
       cantidad:
-        0
+        cantidadAnterior
 
     };
 
