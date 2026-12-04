@@ -1,276 +1,130 @@
-
 import { supabase } from "../supabase.js";
 
 import {
   obtenerCantidadesSeleccionadas
 } from "./ticketsDB.js";
 
-/*
-============================================================
+import { navigate } from "../router.js";
 
-LISTENER DE COMPRA
+let contextoCompra = null;
 
-============================================================
-*/
+function construirCompra(evento, eventId, userId) {
+  const cantidadesSeleccionadas = obtenerCantidadesSeleccionadas();
+  const tickets = [];
+  let total = 0;
 
+  for (const [tipo, datos] of Object.entries(cantidadesSeleccionadas)) {
+    const cantidad = Number(datos.cantidad);
+    const valor = Number(datos.valor);
 
-export function inicializarCompra(  evento, eventId, userId ) {
+    if (
+      !Number.isFinite(cantidad) ||
+      !Number.isFinite(valor) ||
+      cantidad <= 0
+    ) {
+      continue;
+    }
 
-
-  /*
-  ==========================================================
-
-  OBTENER BOTON
-
-  ==========================================================
-  */
-
-  const comprarBtn =
-    document.getElementById(
-      "comprarBtn"
-    );
-
-
-  if (!comprarBtn) {
-
-    console.error(
-      "No existe el elemento comprarBtn."
-    );
-
-    return;
-
+    const subtotal = valor * cantidad;
+    tickets.push({ tipo, cantidad, subtotal });
+    total += subtotal;
   }
 
+  return {
+    evento,
+    eventId,
+    userId,
+    tickets,
+    total
+  };
+}
 
-  /*
-  ==========================================================
+export function obtenerContextoCompra() {
+  return contextoCompra;
+}
 
-  LISTENER CLICK
+export function inicializarCompra(evento, eventId, userId) {
+  const comprarBtn = document.getElementById("comprarBtn");
 
-  ==========================================================
-  */
-comprarBtn.addEventListener(
-  "click",
-  async () => {
+  if (!comprarBtn) {
+    console.error("No existe el elemento comprarBtn.");
+    return;
+  }
 
-    /*
-    ======================================================
-    OBTENER ID DEL USUARIO
-    ======================================================
-    */
-
+  comprarBtn.addEventListener("click", () => {
     if (!userId) {
-
-      const autenticacion =
-        document.getElementById(
-          "autenticacion"
-        );
+      const autenticacion = document.getElementById("autenticacion");
 
       if (autenticacion) {
-
-        autenticacion.style.display =
-          "block";
-
+        autenticacion.style.display = "block";
       }
 
       return;
-
     }
 
+    const compra = construirCompra(evento, eventId, userId);
 
-    /*
-    ======================================================
-    OBTENER CANTIDADES SELECCIONADAS
-    ======================================================
-    */
+    if (!compra.tickets.length) {
+      console.error("No se seleccionaron entradas.");
+      return;
+    }
 
-    const cantidadesSeleccionadas =
-      obtenerCantidadesSeleccionadas();
+    contextoCompra = compra;
+    navigate("metodoPago");
+  });
+}
 
+export async function continuarConMercadoPago() {
+  if (!contextoCompra) {
+    console.error("No existe un contexto de compra.");
+    return;
+  }
 
-    /*
-    ======================================================
-    TRANSFORMAR DATOS
-    ======================================================
-    */
+  const {
+    evento,
+    eventId,
+    userId,
+    tickets,
+    total
+  } = contextoCompra;
 
-    const tickets = [];
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      "create-ticket-payment",
+      {
+        body: {
+          user_id: userId,
+          socio_id: evento["ID usuario"],
+          event_id: eventId,
+          tickets,
+          total
+        }
+      }
+    );
 
-    let total = 0;
+    if (error) {
+      console.error("Error creando preferencia:", error);
 
-
-    for (
-      const [tipo, datos]
-      of Object.entries(
-        cantidadesSeleccionadas
-      )
-    ) {
-
-      const cantidad =
-        Number(
-          datos.cantidad
-        );
-
-      const valor =
-        Number(
-          datos.valor
-        );
-
-
-      if (
-        !Number.isFinite(cantidad) ||
-        !Number.isFinite(valor) ||
-        cantidad <= 0
-      ) {
-
-        continue;
-
+      if (error.context) {
+        try {
+          const details = await error.context.json();
+          console.error("Respuesta de Mercado Pago:", details);
+        } catch (e) {
+          console.error("No se pudo leer el detalle del error:", e);
+        }
       }
 
-
-      const subtotal =
-        valor *
-        cantidad;
-
-
-      tickets.push({
-
-        tipo:
-          tipo,
-
-        cantidad:
-          cantidad,
-
-        subtotal:
-          subtotal
-
-      });
-
-
-      total +=
-        subtotal;
-
+      return;
     }
 
+    console.log("Preferencia creada:", data);
 
-    /*
-    ======================================================
-    CREAR PREFERENCIA
-    ======================================================
-    */
-
-    try {
-
-      const {
-        data,
-        error
-      } =
-        await supabase.functions.invoke(
-          "create-ticket-payment",
-          {
-            body: {
-
-  user_id:
-    userId,
-
-  socio_id:
-    evento["ID usuario"],
-
-  event_id:
-    eventId,
-
-  tickets:
-    tickets,
-
-  total:
-    total
-
-}
-
-          }
-        );
-
-
-      if (error) {
-
-  console.error(
-    "Error creando preferencia:",
-    error
-  );
-
-  if (error.context) {
-
-    try {
-
-      const details =
-        await error.context.json();
-
-      console.error(
-        "Respuesta de Mercado Pago:",
-        details
-      );
-
-    } catch (e) {
-
-      console.error(
-        "No se pudo leer el detalle del error:",
-        e
-      );
-
+    if (data && data.init_point) {
+      window.location.href = data.init_point;
+    } else {
+      console.error("Mercado Pago no devolvió init_point.");
     }
-
+  } catch (error) {
+    console.error("Error inesperado creando preferencia:", error);
   }
-
-  return;
-
-}
-
-
-/*
-====================================================
-MOSTRAR RESPUESTA
-====================================================
-*/
-
-console.log(
-  "Preferencia creada:",
-  data
-);
-
-
-/*
-====================================================
-REDIRECCIÓN
-====================================================
-*/
-
-if (
-  data &&
-  data.init_point
-) {
-
-  window.location.href =
-    data.init_point;
-
-} else {
-
-  console.error(
-    "Mercado Pago no devolvió init_point."
-  );
-
-}
-
-
-} catch (error) {
-
-  console.error(
-    "Error inesperado creando preferencia:",
-    error
-  );
-
-}
-
-  }
-);
-
 }
