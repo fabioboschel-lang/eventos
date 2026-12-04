@@ -1,4 +1,5 @@
 import { supabase } from "../supabase.js";
+import { obtenerUsuarioID } from "../usuarioID.js";
 
 
 /*
@@ -40,6 +41,13 @@ OBTENER TICKETS
 
 export async function obtenerTickets(eventoID) {
 
+  const socioid = obtenerUsuarioID();
+
+  if (!socioid) {
+    console.error("No se pudo obtener el ID del socio.");
+    return null;
+  }
+
   const {
     data: tickets,
     error
@@ -47,10 +55,6 @@ export async function obtenerTickets(eventoID) {
     await supabase
       .from("ticketsdate")
       .select(`
-        id,
-
-        evento_id,
-
         tipo1,
         tipo2,
         tipo3,
@@ -68,8 +72,8 @@ export async function obtenerTickets(eventoID) {
         valor7
       `)
       .eq(
-        "evento_id",
-        eventoID
+        "socioid",
+        socioid
       )
       .maybeSingle();
 
