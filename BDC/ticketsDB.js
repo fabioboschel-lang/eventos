@@ -344,7 +344,7 @@ export async function obtenerTickets(eventoID) {
 
 
     numeroCantidad.textContent =
-      "0";
+      cantidadesSeleccionadas[tipo].cantidad;
 
 
     /*
