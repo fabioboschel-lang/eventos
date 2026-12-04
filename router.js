@@ -1,4 +1,5 @@
 import { Evento } from "./evento.js";
+import { MetodoPago } from "./metodoPago.js";
 import { supabase } from "./supabase.js";
 
 
@@ -8,7 +9,8 @@ const app =
 
 const routes = {
 
-  evento: Evento
+  evento: Evento,
+  metodoPago: MetodoPago
 
 };
 
