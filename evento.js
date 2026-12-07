@@ -88,6 +88,11 @@ app.innerHTML = `
     ></p>  
 
 
+    <div
+      id="eventoUbicacion"
+      class="evento-data"
+    ></div>
+
     <div  
       id="eventoFecha"  
       class="evento-data"  
