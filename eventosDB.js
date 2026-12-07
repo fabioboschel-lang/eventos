@@ -13,6 +13,7 @@ export async function obtenerEvento(id) {
         nombre,
         imagen,
         descripcion,
+        ubicacion,
         fecha,
         "ID usuario"
       `)
