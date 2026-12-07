@@ -71,6 +71,12 @@ export function cargarDatos(
   */
 
 
+  document
+  .getElementById("eventoUbicacion")
+  .textContent =
+  evento.ubicacion || "";
+
+
   const fecha =
   new Date(
     evento.fecha
