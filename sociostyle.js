@@ -1,270 +1,37 @@
 import { supabase } from "./supabase.js";
+import { planillas } from "./planillas/index.js";
 
-import { planillas }
-  from "./planillas/index.js";
-
-
-
-/*
- * ============================================================
- * OBTENER ID DEL EVENTO DESDE LA URL
- * ============================================================
- */
-
-function obtenerEventId() {
-
-  const hash =
-    window.location.hash;
-
-
-  const partes =
-    hash
-      .replace(/^#\/?/, "")
-      .split("/");
-
-
-  if (
-    partes[0] !== "evento" ||
-    !partes[1]
-  ) {
-
-    console.error(
-      "No se pudo obtener el eventid desde la URL."
-    );
-
-    return null;
-
-  }
-
-
-  return partes[1];
-
-}
-
-
-
-/*
- * ============================================================
- * APLICAR COLOR DE FONDO
- * ============================================================
- */
-
-function aplicarColorFondo(color) {
-
-  document.body.style.backgroundColor =
-    color;
-
-}
-
-
-
-/*
- * ============================================================
- * APLICAR TIPOGRAFÍA
- * ============================================================
- */
-
-function aplicarTipografia(tipografia) {
-
-  document.body.style.fontFamily =
-    tipografia;
-
-
-  document.documentElement.style
-    .fontFamily =
-      tipografia;
-
-
-  document
-    .querySelectorAll("*")
-    .forEach(
-      (elemento) => {
-
-        elemento.style.fontFamily =
-          tipografia;
-
-      }
-    );
-
-}
-
-
-
-/*
- * ============================================================
- * EJECUTAR PLANILLA
- * ============================================================
- */
-
-function ejecutarPlanilla(identificador) {
-
-  const funcionPlanilla =
-    planillas[
-      identificador
-    ];
-
-
-  if (
-    typeof funcionPlanilla !==
-    "function"
-  ) {
-
-    console.error(
-      "No existe la planilla:",
-      numero
-    );
-
-    return;
-
-  }
-
-
-  funcionPlanilla();
-
-}
-
-
-
-/*
- * ============================================================
- * CARGAR SOCIOSTYLE
- * ============================================================
- */
-
-export async function cargarSocioStyle() {
-
-  /*
-   * OBTENER EVENTID
-   */
-
-  const eventId =
-    obtenerEventId();
-
-
-  if (!eventId) {
-
-    return;
-
-  }
-
-
-
-  /*
-   * ==========================================================
-   * CONSULTAR CONFIGURACIÓN
-   * ==========================================================
-   */
-
-  const {
-    data: estilo,
-    error
-  } =
-    await supabase
+export async function consultarSocioStyle(eventId) {
+  try {
+    const { data, error } = await supabase
       .from("sociostyle")
-      .select(`
-        eventid,
-        "color de fondo",
-        planilla,
-        tipografia
-      `)
-      .eq(
-        "eventid",
-        eventId
-      )
+      .select('eventid, "color de fondo", planilla, tipografia')
+      .eq("eventid", eventId)
       .maybeSingle();
 
-
-
-  /*
-   * ERROR
-   */
-
-  if (error) {
-
-    console.error(
-      "Error obteniendo sociostyle:",
-      error
-    );
-
-    return;
-
+    return error ? null : data;
+  } catch {
+    return null;
   }
-
-
-
-  /*
-   * ==========================================================
-   * CONFIGURACIÓN NO ENCONTRADA
-   * ==========================================================
-   */
-
-  if (!estilo) {
-
-    console.error(
-      "No existe configuración sociostyle para el evento:",
-      eventId
-    );
-
-    return;
-
-  }
-
-
-
-  /*
-   * ==========================================================
-   * EXTRAER VALORES
-   * ==========================================================
-   */
-
-  const colorFondo =
-    estilo["color de fondo"];
-
-
-  const tipografia =
-    estilo.tipografia;
-
-
-  const identificadorPlanilla =
-    estilo.planilla;
-
-
-
-  /*
-   * ==========================================================
-   * APLICAR COLOR
-   * ==========================================================
-   */
-
-  aplicarColorFondo(
-    colorFondo
-  );
-
-
-
-  /*
-   * ==========================================================
-   * APLICAR TIPOGRAFÍA
-   * ==========================================================
-   */
-
-  aplicarTipografia(
-    tipografia
-  );
-
-
-
-  /*
-   * ==========================================================
-   * APLICAR PLANILLA
-   * ==========================================================
-   */
-
-  ejecutarPlanilla(
-    identificadorPlanilla
-  );
-
 }
 
+export function aplicarSocioStyle(container, estilo) {
+  const pagina = container.parentElement;
+  pagina.style.backgroundColor = estilo?.["color de fondo"] || "";
+  pagina.style.fontFamily = estilo?.tipografia || "";
 
+  const fondo = getComputedStyle(pagina).backgroundColor.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+  if (fondo) {
+    const [rojo, verde, azul] = fondo.slice(1).map((componente) => {
+      const canal = Number(componente) / 255;
+      return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+    });
+    const luminancia = 0.2126 * rojo + 0.7152 * verde + 0.0722 * azul;
+    container.style.color = luminancia < 0.18 ? "#fff" : (luminancia < 0.23 ? "#000" : "#111827");
+  }
 
+  const identificador = estilo?.planilla;
+  if (Object.hasOwn(planillas, identificador)) {
+    planillas[identificador](container);
+  }
+}

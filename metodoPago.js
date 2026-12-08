@@ -3,7 +3,8 @@ import {
   continuarConMercadoPago
 } from "./BDC/LOGICbdc.js";
 
-import { navigate } from "./router.js";
+import { navigate, volver } from "./router.js";
+import { formatearImporte } from "./BDC/ticketsDB.js";
 
 export function MetodoPago(app) {
   const compra = obtenerContextoCompra();
@@ -13,23 +14,6 @@ export function MetodoPago(app) {
     return;
   }
 
-  const formatoMoneda = (valor) =>
-    new Intl.NumberFormat("es-AR", {
-      style: "currency",
-      currency: "ARS",
-      maximumFractionDigits: 0
-    }).format(valor);
-
-  const filas = compra.tickets.map((ticket) => `
-    <div class="metodo-pago-ticket">
-      <div>
-        <strong>${ticket.tipo}</strong>
-        <span>${ticket.cantidad} ${ticket.cantidad === 1 ? "entrada" : "entradas"}</span>
-      </div>
-      <strong>${formatoMoneda(ticket.subtotal)}</strong>
-    </div>
-  `).join("");
-
   app.innerHTML = `
     <main class="metodo-pago-page">
       <section class="metodo-pago-panel">
@@ -38,17 +22,15 @@ export function MetodoPago(app) {
         </button>
 
         <header class="metodo-pago-header">
-          <p class="metodo-pago-eyebrow">ÚLTIMO PASO</p>
           <h1>Elegí tu método de pago</h1>
-          <p>Seleccioná cómo querés pagar tus entradas.</p>
         </header>
 
         <section class="metodo-pago-resumen">
           <h2>Resumen de compra</h2>
-          ${filas}
+          <div id="metodoResumen"></div>
           <div class="metodo-pago-total">
             <span>Total</span>
-            <strong>${formatoMoneda(compra.total)}</strong>
+            <strong>${formatearImporte(compra.total)}</strong>
           </div>
         </section>
 
@@ -59,7 +41,6 @@ export function MetodoPago(app) {
               <strong>Mercado Pago</strong>
               <small>Pagá desde tu cuenta de Mercado Pago.</small>
             </span>
-            <span class="metodo-pago-marca">MP</span>
           </button>
 
           <button class="metodo-pago-opcion" id="opcionTarjeta" type="button" aria-pressed="false">
@@ -68,7 +49,6 @@ export function MetodoPago(app) {
               <strong>Tarjeta de crédito o débito</strong>
               <small>Pago con tarjeta desde esta página.</small>
             </span>
-            <span class="metodo-pago-tarjetas">VISA · MC</span>
           </button>
         </section>
 
@@ -81,12 +61,46 @@ export function MetodoPago(app) {
     </main>
   `;
 
+  const resumen = app.querySelector("#metodoResumen");
+  for (const ticket of compra.tickets) {
+    const fila = document.createElement("div");
+    fila.className = "metodo-pago-ticket";
+    fila.innerHTML = "<div><strong></strong><span></span></div><strong></strong>";
+    fila.querySelector("div strong").textContent = ticket.tipo;
+    fila.querySelector("span").textContent =
+      `${ticket.cantidad} ${ticket.cantidad === 1 ? "entrada" : "entradas"}`;
+    fila.lastElementChild.textContent = formatearImporte(ticket.subtotal);
+    resumen.append(fila);
+  }
+
   const mercadoPago = document.getElementById("opcionMercadoPago");
   const tarjeta = document.getElementById("opcionTarjeta");
   const continuar = document.getElementById("continuarPago");
   const aviso = document.getElementById("avisoMetodo");
 
+  const regreso = app.querySelector("#volverEvento");
   let metodoSeleccionado = "mercado_pago";
+
+  function mostrarEstado() {
+    const procesando = Boolean(compra.operacion);
+    const bloqueado = procesando || Boolean(compra.resultado);
+    mercadoPago.disabled = tarjeta.disabled = continuar.disabled = bloqueado;
+    regreso.disabled = procesando;
+    continuar.textContent = procesando ? "Procesando…" : "Continuar";
+    if (compra.resultado) aviso.textContent = compra.resultado.mensaje;
+  }
+
+  if (compra.operacion) {
+    aviso.textContent = "Estamos procesando tu solicitud de pago…";
+    compra.operacion.finally(() => {
+      if (aviso.isConnected) {
+        aviso.textContent = "";
+        mostrarEstado();
+      }
+    });
+  }
+
+  mostrarEstado();
 
   const seleccionar = (metodo) => {
     metodoSeleccionado = metodo;
@@ -104,15 +118,28 @@ export function MetodoPago(app) {
 
   mercadoPago.addEventListener("click", () => seleccionar("mercado_pago"));
   tarjeta.addEventListener("click", () => seleccionar("tarjeta"));
-  continuar.addEventListener("click", () => {
-    if (metodoSeleccionado === "mercado_pago") {
-      continuarConMercadoPago();
-    } else {
+  continuar.addEventListener("click", async () => {
+    if (compra.operacion || compra.resultado) return;
+    if (metodoSeleccionado === "tarjeta") {
       navigate("tarjeta");
+      return;
     }
+
+    aviso.textContent = "Abriendo Mercado Pago…";
+    compra.operacion = continuarConMercadoPago(compra)
+      .then((destino) => {
+        if (aviso.isConnected) window.location.assign(destino);
+      })
+      .catch(() => {
+        aviso.textContent = "No pudimos abrir Mercado Pago. Volvé a intentar.";
+      })
+      .finally(() => {
+        compra.operacion = null;
+        mostrarEstado();
+      });
+    mostrarEstado();
+    await compra.operacion;
   });
 
-  document.getElementById("volverEvento").addEventListener("click", () => {
-    navigate("evento");
-  });
+  regreso.addEventListener("click", () => volver("evento"));
 }

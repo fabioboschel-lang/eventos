@@ -1,130 +1,89 @@
 import { supabase } from "../supabase.js";
-
-import {
-  obtenerCantidadesSeleccionadas
-} from "./ticketsDB.js";
-
+import { usuariosSupabase } from "../Usuariossupabase.js";
 import { navigate } from "../router.js";
 
 let contextoCompra = null;
-
-function construirCompra(evento, eventId, userId) {
-  const cantidadesSeleccionadas = obtenerCantidadesSeleccionadas();
-  const tickets = [];
-  let total = 0;
-
-  for (const [tipo, datos] of Object.entries(cantidadesSeleccionadas)) {
-    const cantidad = Number(datos.cantidad);
-    const valor = Number(datos.valor);
-
-    if (
-      !Number.isFinite(cantidad) ||
-      !Number.isFinite(valor) ||
-      cantidad <= 0
-    ) {
-      continue;
-    }
-
-    const subtotal = valor * cantidad;
-    tickets.push({ tipo, cantidad, subtotal });
-    total += subtotal;
-  }
-
-  return {
-    evento,
-    eventId,
-    userId,
-    tickets,
-    total
-  };
-}
 
 export function obtenerContextoCompra() {
   return contextoCompra;
 }
 
-export function inicializarCompra(evento, eventId, userId) {
-  const comprarBtn = document.getElementById("comprarBtn");
+export function inicializarCompra(container, evento, eventId, seleccion) {
+  const comprarBtn = container.querySelector("#comprarBtn");
+  const estado = container.querySelector("#bdcEstado");
+  const autenticacion = container.querySelector("#autenticacion");
 
-  if (!comprarBtn) {
-    console.error("No existe el elemento comprarBtn.");
-    return;
+  const pendiente = contextoCompra;
+  if (pendiente?.eventId === eventId && pendiente.operacion) {
+    pendiente.operacion.then(() => {
+      if (container.isConnected && pendiente.resultado) {
+        seleccion.limpiar();
+        estado.textContent = pendiente.resultado.mensaje;
+      }
+    });
   }
 
-  comprarBtn.addEventListener("click", () => {
-    if (!userId) {
-      const autenticacion = document.getElementById("autenticacion");
+  comprarBtn.addEventListener("click", async () => {
+    if (comprarBtn.disabled) return;
+    if (contextoCompra?.operacion) {
+      estado.textContent = "Hay una solicitud de pago en curso. Esperá a que termine.";
+      return;
+    }
 
-      if (autenticacion) {
-        autenticacion.style.display = "block";
+    comprarBtn.disabled = true;
+    comprarBtn.setAttribute("aria-busy", "true");
+    estado.textContent = "Verificando sesión…";
+    try {
+      const { data, error } = await usuariosSupabase.auth.getSession();
+      if (error) throw error;
+      if (!container.isConnected || !seleccion.cantidades.size) return;
+
+      estado.textContent = "";
+      const userId = data?.session?.user?.id;
+      if (!userId) {
+        autenticacion.hidden = false;
+        autenticacion.querySelector("#googleBtn").focus();
+        return;
       }
 
-      return;
+      const tickets = Array.from(seleccion.cantidades.values(), ({ tipo, cantidad, valor }) => ({
+        tipo, cantidad, subtotal: valor * cantidad
+      }));
+      if (!tickets.length) return;
+      contextoCompra = {
+        evento, eventId, userId, tickets, clave: seleccion.clave,
+        total: tickets.reduce((total, ticket) => total + ticket.subtotal, 0)
+      };
+      navigate("metodoPago");
+    } catch {
+      estado.textContent = "No pudimos verificar tu sesión. Volvé a intentar.";
+    } finally {
+      comprarBtn.removeAttribute("aria-busy");
+      comprarBtn.disabled = seleccion.cantidades.size === 0;
     }
-
-    const compra = construirCompra(evento, eventId, userId);
-
-    if (!compra.tickets.length) {
-      console.error("No se seleccionaron entradas.");
-      return;
-    }
-
-    contextoCompra = compra;
-    navigate("metodoPago");
   });
 }
 
-export async function continuarConMercadoPago() {
-  if (!contextoCompra) {
-    console.error("No existe un contexto de compra.");
-    return;
+export async function continuarConMercadoPago(compra) {
+  const { data, error } = await supabase.functions.invoke("create-ticket-payment", {
+    body: {
+      user_id: compra.userId,
+      socio_id: compra.evento["ID usuario"],
+      event_id: compra.eventId,
+      tickets: compra.tickets,
+      total: compra.total
+    }
+  });
+
+  if (error || !data?.init_point) {
+    throw new Error("No pudimos abrir Mercado Pago. Volvé a intentar.");
   }
 
-  const {
-    evento,
-    eventId,
-    userId,
-    tickets,
-    total
-  } = contextoCompra;
-
-  try {
-    const { data, error } = await supabase.functions.invoke(
-      "create-ticket-payment",
-      {
-        body: {
-          user_id: userId,
-          socio_id: evento["ID usuario"],
-          event_id: eventId,
-          tickets,
-          total
-        }
-      }
-    );
-
-    if (error) {
-      console.error("Error creando preferencia:", error);
-
-      if (error.context) {
-        try {
-          const details = await error.context.json();
-          console.error("Respuesta de Mercado Pago:", details);
-        } catch (e) {
-          console.error("No se pudo leer el detalle del error:", e);
-        }
-      }
-
-      return;
-    }
-
-    console.log("Preferencia creada:", data);
-
-    if (data && data.init_point) {
-      window.location.href = data.init_point;
-    } else {
-      console.error("Mercado Pago no devolvió init_point.");
-    }
-  } catch (error) {
-    console.error("Error inesperado creando preferencia:", error);
+  const destino = new URL(data.init_point);
+  if (destino.protocol !== "https:" ||
+      !/(^|\.)mercadopago\.(com(?:\.ar|\.br|\.co|\.mx|\.pe|\.uy|\.ve)?|cl)$/i.test(destino.hostname)) {
+    throw new Error("Mercado Pago devolvió un enlace inválido.");
   }
+
+  return destino.href;
 }

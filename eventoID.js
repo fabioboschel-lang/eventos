@@ -1,19 +1,9 @@
 export function obtenerEventoID() {
+  const [, id] = window.location.hash.match(/^#\/?evento\/([^/]+)\/?$/) || [];
 
-  const hash =
-    window.location.hash;
-
-  const partes =
-    hash
-      .replace(/^#\/?/, "")
-      .split("/");
-
-  if (
-    partes[0] !== "evento" ||
-    !partes[1]
-  ) {
+  try {
+    return id ? decodeURIComponent(id) : null;
+  } catch {
     return null;
   }
-
-  return partes[1];
 }

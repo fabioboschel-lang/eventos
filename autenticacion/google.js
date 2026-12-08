@@ -1,124 +1,24 @@
-import {  usuariosSupabase } from "../Usuariossupabase.js";
+import { usuariosSupabase } from "../Usuariossupabase.js";
 
+export function inicializarGoogle(container) {
+  const googleBtn = container.querySelector("#googleBtn");
+  const estado = container.querySelector("#autenticacionEstado");
 
-/*
+  googleBtn.addEventListener("click", async () => {
+    googleBtn.disabled = true;
+    estado.textContent = "Abriendo Google…";
 
-==========================================================
+    try {
+      const redirectTo = window.location.origin + window.location.pathname + window.location.hash;
+      const { error } = await usuariosSupabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo }
+      });
 
-INICIALIZAR GOOGLE
-
-==========================================================
-*/
-
-
-export function inicializarGoogle() {
-
-
-  const googleBtn =
-    document.getElementById(
-      "googleBtn"
-    );
-
-
-  if (!googleBtn) {
-
-    console.error(
-      "No existe el botón de Google."
-    );
-
-    return;
-
-  }
-
-
-  /*
-
-  ========================================================
-
-  LISTENER GOOGLE
-
-  ========================================================
-  */
-
-
-  googleBtn.addEventListener(
-    "click",
-    async () => {
-
-
-      /*
-
-      ======================================================
-
-      OBTENER URL ACTUAL
-
-      ======================================================
-      */
-
-
-      const redirectTo =
-        window.location.origin +
-        window.location.pathname +
-        window.location.hash;
-
-
-      /*
-
-      ======================================================
-
-      AUTENTICACIÓN CON GOOGLE
-
-      ======================================================
-      */
-
-
-      const {
-        data,
-        error
-      } =
-        await usuariosSupabase.auth.signInWithOAuth({
-
-          provider:
-            "google",
-
-          options: {
-
-            redirectTo:
-              redirectTo
-
-          }
-
-        });
-
-
-      console.log(
-        data
-      );
-
-
-      /*
-
-      ======================================================
-
-      ERROR
-
-      ======================================================
-      */
-
-
-      if (error) {
-
-        console.error(
-          error
-        );
-
-        alert(
-          "No se pudo iniciar sesión."
-        );
-
-      }
-
+      if (error) throw error;
+    } catch {
+      estado.textContent = "No pudimos abrir Google. Volvé a intentar.";
+      googleBtn.disabled = false;
     }
-  );
-
+  });
 }

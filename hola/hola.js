@@ -1,3 +1,4 @@
+/*
 # El universo que nadie podía mirar
 
 Nadie sabía exactamente qué eran las estrellas.
@@ -101,3 +102,4 @@ Durante toda su vida había contemplado el cielo creyendo que estaba viendo el e
 Ahora comprendía que estaba mirando los ojos de algo.
 
 Y que, por primera vez, algo allá afuera había conseguido mirarlo de vuelta.
+*/

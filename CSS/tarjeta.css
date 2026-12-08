@@ -25,7 +25,8 @@
 }
 
 .tarjeta-volver {
-  padding: 5px 0;
+  min-height: 44px;
+  padding: 7px 0;
   border: 0;
   background: transparent;
   color: #4b5563;
@@ -35,15 +36,7 @@
 }
 
 .tarjeta-header {
-  margin: 28px 0 22px;
-}
-
-.tarjeta-eyebrow {
-  margin-bottom: 9px;
-  color: #6d5ce8;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .12em;
+  margin: 12px 0 16px;
 }
 
 .tarjeta-header h1 {
@@ -51,11 +44,6 @@
   font-size: clamp(25px, 6vw, 31px);
   line-height: 1.15;
   letter-spacing: -.04em;
-}
-
-.tarjeta-header p:last-child {
-  color: #6b7280;
-  font-size: 14px;
 }
 
 .tarjeta-resumen {
@@ -78,6 +66,7 @@
   padding: 8px 0;
   color: #374151;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .tarjeta-total {
@@ -127,7 +116,7 @@
 
 .tarjeta-dos-columnas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 

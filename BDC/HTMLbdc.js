@@ -1,73 +1,14 @@
-/*
-============================================================
-
-BLOQUE DE COMPRA
-
-============================================================
-*/
-
 export const HTMLbdc = `
-
-<section
-  id="bdc"
-  class="bdc"
->
-
-
-  <!--
-  ==========================================================
-  TITULO
-  ==========================================================
-  -->
-
-  <div
-    class="bdc-titulo"
-  >
-
-    <div>
-      Tipo
+  <section id="bdc" class="bdc" aria-label="Entradas">
+    <div class="bdc-titulo" aria-hidden="true">
+      <div>Entrada</div>
+      <div>Precio</div>
+      <div>Cantidad</div>
     </div>
-
-    <div>
-      Valor
-    </div>
-
-    <div>
-      Cantidad
-    </div>
-
-  </div>
-
-
-  <!--
-  ==========================================================
-  FILAS DE TICKETS
-
-  JavaScript las generará dentro de este contenedor.
-  ==========================================================
-  -->
-
-  <div
-    id="bdcTickets"
-    class="bdc-tickets"
-  ></div>
-
-
-  <!--
-  ==========================================================
-  BOTON COMPRAR
-  ==========================================================
-  -->
-
-  <button
-    id="comprarBtn"
-    class="evento-buy-btn"
-    type="button"
-  >
-    Realizar compra
-  </button>
-
-
-</section>
-
+    <div id="bdcTickets" class="bdc-tickets"></div>
+    <p id="bdcEstado" class="bdc-estado" role="status"></p>
+    <button id="comprarBtn" class="evento-buy-btn" type="button" disabled>
+      Comprar entradas
+    </button>
+  </section>
 `;

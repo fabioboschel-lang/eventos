@@ -4,226 +4,100 @@
   padding: 0;
 }
 
-
 html,
 body {
-  width: 100%;
+  min-width: 0;
   min-height: 100%;
 }
 
-
 body {
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  -webkit-font-smoothing:
-    antialiased;
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-
-#app {
-  width: 100%;
+#app,
+.evento-pagina {
   min-height: 100vh;
 }
 
+.evento-pagina {
+  background: #f8fafc;
+  padding: 0 12px 24px;
+}
 
-/* =========================
-   CONTENEDOR DEL EVENTO
-   ========================= */
+.evento-pagina [hidden] {
+  display: none;
+}
+
+.evento-pagina button {
+  font-family: inherit;
+}
 
 .evento-container {
-
   width: 100%;
   max-width: 520px;
-
-  min-height: 100vh;
-
-  display: flex;
-  flex-direction: column;
-
-  align-items: center;
-
-  overflow: hidden;
+  margin: 0 auto;
+  color: #111827;
 }
-
-
-/* =========================
-   IMAGEN
-   ========================= */
 
 .evento-image-container {
-
-  width: 100%;
-
-  height: 50%;
-
+  aspect-ratio: 1;
   overflow: hidden;
-
-  flex-shrink: 0;
+  border-radius: 0 0 12px 12px;
 }
 
+.evento-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-/* =========================
-   NOMBRE
-   ========================= */
+.evento-container[data-planilla="simple"] .evento-image-container,
+.evento-container[data-planilla="moderna"] .evento-image-container {
+  margin: clamp(14px, 4vh, 36px) auto 0;
+}
+
+.evento-container[data-planilla="simple"] .evento-image-container {
+  width: 50%;
+  border-radius: 50%;
+}
+
+.evento-container[data-planilla="moderna"] .evento-image-container {
+  width: 90%;
+  border-radius: 12px;
+}
 
 .evento-name {
-
-  width: 100%;
-
-  padding:
-    24px
-    20px
-    8px;
-
-  font-size: 30px;
-
-  font-weight: 800;
-
+  padding: 14px 2px 6px;
+  font-size: clamp(25px, 6vw, 32px);
   line-height: 1.15;
-
-  color: #111827;
-
-  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-
-/* =========================
-   DESCRIPCIÓN
-   ========================= */
-
-.evento-description {
-
-  width: 100%;
-
-  padding:
-    0
-    20px
-    20px;
-
-  font-size: 16px;
-
-  line-height: 1.5;
-
-  color: #4b5563;
-
-  text-align: left;
-}
-
-
-/* =========================
-   DATOS
-   ========================= */
-
+.evento-description,
 .evento-data {
-
-  width: 100%;
-
-  padding:
-    8px
-    20px;
-
-  font-size: 16px;
-
-  line-height: 1.4;
-
-  color: #374151;
-
-  text-align: left;
-}
-
-
-/* =========================
-   PRECIO
-   ========================= */
-
-.evento-price {
-
-  width: 100%;
-
-  padding:
-    12px
-    20px
-    20px;
-
-  font-size: 22px;
-
-  font-weight: 800;
-
-  color: #111827;
-
-  text-align: left;
-}
-
-
-/* =========================
-   REDES
-   ========================= */
-
-.evento-socials {
-
-  margin:
-    0
-    20px
-    20px;
-
-  color: #4338ca;
-
+  padding: 5px 2px;
   font-size: 15px;
-
-  font-weight: 600;
-
-  text-decoration: none;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-
-
-
-
-/* =========================
-   LOADING
-   ========================= */
-
-.evento-loading {
-
-  width: 100%;
-
-  padding: 40px 20px;
-
+.evento-loading,
+.evento-error {
+  padding: 32px 16px;
   text-align: center;
-
+  line-height: 1.45;
   color: #374151;
 }
 
-
-/* =========================
-   ERROR
-   ========================= */
-
-.evento-error {
-
-  width: 100%;
-
-  padding: 40px 20px;
-
-  text-align: center;
-
-  color: #dc2626;
-}
-
-
-/* =========================
-   MOVIL
-   ========================= */
-
-@media (max-width: 520px) {
-
-  .evento-container {
-
-    max-width: none;
-
-  }
-
+.evento-error button {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 8px 18px;
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  cursor: pointer;
 }
