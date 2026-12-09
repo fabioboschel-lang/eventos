@@ -1,4 +1,7 @@
 import { supabase } from "../supabase.js";
+import { usuariosSupabase } from "../Usuariossupabase.js";
+let proEnCurso = false;
+let proCompraId = null;
 
 import {
   obtenerCantidadesSeleccionadas
@@ -70,61 +73,42 @@ export function inicializarCompra(evento, eventId, userId) {
     }
 
     contextoCompra = compra;
+    proCompraId = null;
     navigate("metodoPago");
   });
 }
 
 export async function continuarConMercadoPago() {
-  if (!contextoCompra) {
-    console.error("No existe un contexto de compra.");
-    return;
-  }
-
-  const {
-    evento,
-    eventId,
-    userId,
-    tickets,
-    total
-  } = contextoCompra;
-
+  if (!contextoCompra || proEnCurso) return;
+  proEnCurso = true;
+  const boton = document.getElementById("continuarPago");
+  const aviso = document.getElementById("avisoMetodo");
+  if (boton) boton.disabled = true;
+  if (aviso) aviso.textContent = "Preparando tu pago…";
   try {
-    const { data, error } = await supabase.functions.invoke(
-      "create-ticket-payment",
-      {
-        body: {
-          user_id: userId,
-          socio_id: evento["ID usuario"],
-          event_id: eventId,
-          tickets,
-          total
-        }
+    const { data: { session }, error: authError } = await usuariosSupabase.auth.getSession();
+    if (authError || !session?.access_token) throw new Error("Iniciá sesión nuevamente.");
+    proCompraId ||= crypto.randomUUID();
+    const { data, error } = await supabase.functions.invoke("create-ticket-payment", {
+      body: {
+        buyer_token: session.access_token,
+        purchase_id: proCompraId,
+        event_id: contextoCompra.eventId,
+        tickets: contextoCompra.tickets.map(({tipo,cantidad})=>({tipo,cantidad}))
       }
-    );
-
-    if (error) {
-      console.error("Error creando preferencia:", error);
-
-      if (error.context) {
-        try {
-          const details = await error.context.json();
-          console.error("Respuesta de Mercado Pago:", details);
-        } catch (e) {
-          console.error("No se pudo leer el detalle del error:", e);
-        }
+    });
+    if (error || !data?.init_point) {
+      let message = "No se pudo iniciar el pago. Revisá la conexión y reintentá.";
+      if (error?.context) {
+        try { const detail = await error.context.json(); if (detail.error) message=detail.error; } catch {}
       }
-
-      return;
+      throw new Error(message);
     }
-
-    console.log("Preferencia creada:", data);
-
-    if (data && data.init_point) {
-      window.location.href = data.init_point;
-    } else {
-      console.error("Mercado Pago no devolvió init_point.");
-    }
+    window.location.assign(data.init_point);
   } catch (error) {
-    console.error("Error inesperado creando preferencia:", error);
+    if (aviso) aviso.textContent = error.message || "No se pudo iniciar el pago.";
+  } finally {
+    proEnCurso = false;
+    if (boton) boton.disabled = false;
   }
 }
