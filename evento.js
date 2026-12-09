@@ -1,28 +1,18 @@
 import { autenticacion } from "./autenticacion/autenticacionhtml.js";
 import { inicializarGoogle } from "./autenticacion/google.js";
-import { cargarDatos } from "./cargardatos.js";
+import { aplicarApariencia, cargarDatos, vistaEventoHTML } from "./vista-evento/vista.js";
+import { resolverApariencia } from "./vista-evento/apariencia.js";
 import { inicializarCompra } from "./BDC/LOGICbdc.js";
 import { obtenerEventoID } from "./eventoID.js";
-import { HTMLbdc } from "./BDC/HTMLbdc.js";
 import { obtenerEvento } from "./eventosDB.js";
-import { consultarSocioStyle, aplicarSocioStyle } from "./sociostyle.js";
+import { consultarSocioStyle } from "./sociostyle.js";
 import { obtenerTickets, mostrarTickets } from "./BDC/ticketsDB.js";
 
 export async function Evento(app, signal) {
   app.innerHTML = `
     <main class="evento-pagina">
       <p id="eventoLoading" class="evento-loading" role="status">Cargando evento…</p>
-      <section id="eventoContainer" class="evento-container" hidden>
-        <div class="evento-image-container" hidden>
-          <img id="eventoImagen" class="evento-image" alt="" decoding="async">
-        </div>
-        <h1 id="eventoNombre" class="evento-name"></h1>
-        <p id="eventoDescripcion" class="evento-description" hidden></p>
-        <div id="eventoUbicacion" class="evento-data" hidden></div>
-        <div id="eventoFecha" class="evento-data"></div>
-        ${HTMLbdc}
-        ${autenticacion}
-      </section>
+      ${vistaEventoHTML(autenticacion)}
       <div id="eventoError" class="evento-error" hidden>
         <p role="alert"></p>
         <button type="button" id="eventoReintentar" hidden>Volver a intentar</button>
@@ -63,7 +53,7 @@ export async function Evento(app, signal) {
     }
 
     cargarDatos(container, evento);
-    aplicarSocioStyle(container, estilo);
+    aplicarApariencia(container, resolverApariencia(estilo));
     const seleccion = mostrarTickets(container, eventId, tickets);
     inicializarCompra(container, evento, eventId, seleccion);
     inicializarGoogle(container);

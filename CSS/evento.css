@@ -15,72 +15,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-#app,
-.evento-pagina {
+#app {
   min-height: 100vh;
-}
-
-.evento-pagina {
-  background: #f8fafc;
-  padding: 0 12px 24px;
-}
-
-.evento-pagina [hidden] {
-  display: none;
-}
-
-.evento-pagina button {
-  font-family: inherit;
-}
-
-.evento-container {
-  width: 100%;
-  max-width: 520px;
-  margin: 0 auto;
-  color: #111827;
-}
-
-.evento-image-container {
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 0 0 12px 12px;
-}
-
-.evento-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.evento-container[data-planilla="simple"] .evento-image-container,
-.evento-container[data-planilla="moderna"] .evento-image-container {
-  margin: clamp(14px, 4vh, 36px) auto 0;
-}
-
-.evento-container[data-planilla="simple"] .evento-image-container {
-  width: 50%;
-  border-radius: 50%;
-}
-
-.evento-container[data-planilla="moderna"] .evento-image-container {
-  width: 90%;
-  border-radius: 12px;
-}
-
-.evento-name {
-  padding: 14px 2px 6px;
-  font-size: clamp(25px, 6vw, 32px);
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.evento-description,
-.evento-data {
-  padding: 5px 2px;
-  font-size: 15px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
 }
 
 .evento-loading,
