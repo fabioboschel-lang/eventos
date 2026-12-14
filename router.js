@@ -10,7 +10,28 @@ let controller;
 let rutaActiva;
 let eventoActivo;
 
-function render() {
+async function render() {
+  const hash = location.hash;
+  const corto = /^#\/v\/([A-Za-z0-9]{7})$/.exec(hash);
+  if (corto) {
+    controller?.abort();
+    rutaActiva = null;
+    app.textContent = "Cargando evento…";
+    try {
+      const { supabase } = await import("./supabase.js");
+      const { data, error } = await supabase.rpc("vendedores_evento", { p_token: corto[1] });
+      if (location.hash !== hash) return;
+      if (error) throw error;
+      if (!data) {
+        app.textContent = "Enlace no disponible. Pedí otro al vendedor.";
+        return;
+      }
+      history.replaceState(null, "", "#/evento/" + data + "?v=" + corto[1]);
+    } catch {
+      if (location.hash === hash) app.textContent = "No se pudo consultar el enlace. Volvé a cargar la página.";
+      return;
+    }
+  }
   const eventId = obtenerEventoID();
   const compra = obtenerContextoCompra();
   const destino = history.state?.checkoutRoute;
