@@ -1,12 +1,13 @@
+import { formatoMoneda } from "./BDC/importes.js";
 import { obtenerContextoCompra } from "./BDC/LOGICbdc.js";
 import { navigate } from "./router.js";
 import { supabase } from "./supabase.js";
 import { usuariosSupabase, authInicializada } from "./Usuariossupabase.js";
 
-const MERCADO_PAGO_PUBLIC_KEY = "APP_USR-c92cedc2-0108-40f5-8368-c5a92bc6a41d";
+import { iniciarPago } from "./BDC/pago.js";
+import { MERCADO_PAGO_PUBLIC_KEY } from "./config.js";
 
 let cardFormInstance = null;
-let procesandoPago = false;
 
 function cargarSDKMercadoPago() {
   if (window.MercadoPago) return Promise.resolve();
@@ -37,22 +38,16 @@ function mostrarMensaje(elemento, mensaje, tipo = "error") {
 
 export async function Tarjeta(app) {
   const compra = obtenerContextoCompra();
+  let procesandoPago = false;
 
   if (!compra || !Array.isArray(compra.tickets) || !compra.tickets.length) {
     navigate("evento");
     return;
   }
 
-  const formatoMoneda = (valor) =>
-    new Intl.NumberFormat("es-AR", {
-      style: "currency",
-      currency: "ARS",
-      maximumFractionDigits: 0
-    }).format(valor);
-
   const filas = compra.tickets.map((ticket) => `
     <div class="tarjeta-resumen-fila">
-      <span>${ticket.tipo} · ${ticket.cantidad} ${ticket.cantidad === 1 ? "entrada" : "entradas"}</span>
+      <span><span data-ticket></span> · ${ticket.cantidad} ${ticket.cantidad === 1 ? "entrada" : "entradas"}</span>
       <strong>${formatoMoneda(ticket.subtotal)}</strong>
     </div>
   `).join("");
@@ -117,10 +112,16 @@ export async function Tarjeta(app) {
     </main>
   `;
 
+  // El nombre proviene del organizador y nunca debe interpretarse como HTML.
+  app.querySelectorAll("[data-ticket]").forEach((elemento, indice) => {
+    elemento.textContent = compra.tickets[indice].tipo;
+  });
+
   const mensaje = document.getElementById("tarjetaMensaje");
   const submit = document.getElementById("tarjetaSubmit");
 
-  document.getElementById("volverMetodo").addEventListener("click", () => {
+  const volver = document.getElementById("volverMetodo");
+  volver.addEventListener("click", () => {
     if (cardFormInstance) {
       try { cardFormInstance.unmount(); } catch (_) {}
       cardFormInstance = null;
@@ -140,7 +141,7 @@ export async function Tarjeta(app) {
     const buyerId = compra.userId;
     const buyerEmail = session?.user?.email;
 
-    if (!buyerId || !buyerEmail) {
+    if (!buyerId || !buyerEmail || buyerId !== session.user.id) {
       throw new Error("No se pudo obtener la identidad y el correo de la sesión. Volvé al evento e iniciá sesión nuevamente.");
     }
 
@@ -189,7 +190,6 @@ export async function Tarjeta(app) {
       callbacks: {
         onFormMounted: (error) => {
           if (error) {
-            console.error("Error montando CardForm:", error);
             mostrarMensaje(mensaje, "No se pudo inicializar el formulario de tarjeta. Recargá la página e intentá nuevamente.");
             submit.disabled = true;
             return;
@@ -217,62 +217,36 @@ export async function Tarjeta(app) {
           }
 
           procesandoPago = true;
+          volver.disabled = true;
           submit.disabled = true;
           submit.textContent = "Procesando pago…";
           mostrarMensaje(mensaje, "Estamos procesando el pago de forma segura.", "info");
 
-          const payload = {
-            buyer_id: buyerId,
-            buyer_email: buyerEmail,
-            event_id: Number(compra.eventId),
-            tickets: compra.tickets.map((ticket) => ({
-              tipo: ticket.tipo,
-              cantidad: ticket.cantidad
-            })),
-            card_token: token,
-            payment_method_id: paymentMethodId,
-            installments: 1,
-            payer_identification: {
-              type: identificationType,
-              number: identificationNumber
-            },
-            idempotency_key: crypto.randomUUID()
-          };
-
           try {
-            const { data, error } = await supabase.functions.invoke(
-              "create-checkout-api-payment",
-              { body: payload }
-            );
+            const data = await iniciarPago(supabase, usuariosSupabase.auth, compra, {
+              token, paymentMethodId, identificationType, identificationNumber
+            });
 
-            if (error) {
-              let detalle = data?.error;
-
-              if (!detalle && error.context) {
-                try {
-                  const respuesta = await error.context.json();
-                  detalle = respuesta?.error;
-                } catch (_) {}
-              }
-
-              throw new Error(detalle || error.message || "No se pudo procesar el pago.");
+            // El mismo endpoint consulta los QR de ambos métodos contra el
+            // dueño de la orden. Mostrar el enlace no confirma la compra.
+            if (data.purchase_id) {
+              const url = new URL(window.location.href);
+              url.searchParams.set("compra", data.purchase_id);
+              const enlace = document.createElement("a");
+              enlace.href = url.href;
+              enlace.textContent = "Ver estado y entradas";
+              mensaje.after(enlace);
             }
-
             if (data?.status === "approved") {
               mostrarMensaje(mensaje, "Pago aprobado. Estamos confirmando tus entradas.", "success");
               submit.textContent = "Pago aprobado";
               return;
             }
 
-            if (data?.status === "pending" || data?.status === "in_process") {
-              mostrarMensaje(mensaje, "El pago quedó pendiente de aprobación. Te informaremos cuando se confirme.", "info");
-              submit.textContent = "Pago pendiente";
-              return;
-            }
-
-            throw new Error("Mercado Pago no confirmó la aprobación del pago. Estado recibido: " + String(data?.status || "desconocido"));
+            mostrarMensaje(mensaje, "El pago está pendiente de aprobación. Consultá el estado en unos minutos.", "info");
+            submit.textContent = "Pago pendiente";
           } catch (error) {
-            console.error("Error procesando pago con tarjeta:", error);
+            volver.disabled = false;
             mostrarMensaje(mensaje, error.message || "Ocurrió un error al procesar el pago.");
             procesandoPago = false;
             submit.disabled = false;
@@ -282,7 +256,6 @@ export async function Tarjeta(app) {
       }
     });
   } catch (error) {
-    console.error("Error inicializando el pago con tarjeta:", error);
     mostrarMensaje(mensaje, error.message || "No se pudo inicializar el formulario de pago.");
     submit.disabled = true;
     submit.textContent = "Formulario no disponible";

@@ -192,7 +192,7 @@ document.getElementById(
 await authInicializada;
 
 
-const userId = obtenerUsuarioID();
+const userId = await obtenerUsuarioID();
 
 
 const eventId =

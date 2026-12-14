@@ -484,3 +484,13 @@ MODO TACTIL
   }
 
 }
+
+.bdc-ticket > div {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 390px) {
+  .bdc-titulo, .bdc-ticket {
+    grid-template-columns: 1fr 1fr 104px;
+  }
+}

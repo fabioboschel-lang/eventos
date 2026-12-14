@@ -1,3 +1,4 @@
+import { formatoMoneda } from "./BDC/importes.js";
 import {
   obtenerContextoCompra,
   continuarConMercadoPago
@@ -13,17 +14,10 @@ export function MetodoPago(app) {
     return;
   }
 
-  const formatoMoneda = (valor) =>
-    new Intl.NumberFormat("es-AR", {
-      style: "currency",
-      currency: "ARS",
-      maximumFractionDigits: 0
-    }).format(valor);
-
   const filas = compra.tickets.map((ticket) => `
     <div class="metodo-pago-ticket">
       <div>
-        <strong>${ticket.tipo}</strong>
+        <strong><span data-ticket></span></strong>
         <span>${ticket.cantidad} ${ticket.cantidad === 1 ? "entrada" : "entradas"}</span>
       </div>
       <strong>${formatoMoneda(ticket.subtotal)}</strong>
@@ -80,6 +74,11 @@ export function MetodoPago(app) {
       </section>
     </main>
   `;
+
+  // El nombre proviene del organizador y nunca debe interpretarse como HTML.
+  app.querySelectorAll("[data-ticket]").forEach((elemento, indice) => {
+    elemento.textContent = compra.tickets[indice].tipo;
+  });
 
   const mercadoPago = document.getElementById("opcionMercadoPago");
   const tarjeta = document.getElementById("opcionTarjeta");

@@ -193,3 +193,7 @@
     box-shadow: none;
   }
 }
+
+.tarjeta-resumen {
+  overflow-wrap: anywhere;
+}

@@ -98,23 +98,6 @@ export function cargarDatos(
   )}`;
 
 
-  /*
-
-  ========================================================
-
-  RENDERIZAR VALOR
-
-  ========================================================
-  */
-
-
-  document
-  .getElementById("eventoValor")
-  .textContent =
-  `$${Number(
-    evento.valor
-  ).toLocaleString(
-    "es-AR"
-  )}`;
-
+  // El precio pertenece a cada tipo de entrada de ticketsdate.
+  document.getElementById("eventoValor").hidden = true;
 }

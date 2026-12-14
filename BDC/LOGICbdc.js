@@ -1,35 +1,33 @@
 import { supabase } from "../supabase.js";
 import { usuariosSupabase } from "../Usuariossupabase.js";
-let proEnCurso = false;
-let proCompraId = null;
+import { centavos, pesos } from "./importes.js";
+import { iniciarPago } from "./pago.js";
 
-import {
-  obtenerCantidadesSeleccionadas
-} from "./ticketsDB.js";
-
+import { obtenerCantidadesSeleccionadas } from "./ticketsDB.js";
 import { navigate } from "../router.js";
 
+let proEnCurso = false;
 let contextoCompra = null;
 
 function construirCompra(evento, eventId, userId) {
   const cantidadesSeleccionadas = obtenerCantidadesSeleccionadas();
   const tickets = [];
-  let total = 0;
+  let total = 0n;
 
   for (const [tipo, datos] of Object.entries(cantidadesSeleccionadas)) {
     const cantidad = Number(datos.cantidad);
-    const valor = Number(datos.valor);
+    const valor = centavos(datos.valor);
 
     if (
-      !Number.isFinite(cantidad) ||
-      !Number.isFinite(valor) ||
+      !Number.isSafeInteger(cantidad) ||
+      valor === null ||
       cantidad <= 0
     ) {
       continue;
     }
 
-    const subtotal = valor * cantidad;
-    tickets.push({ tipo, cantidad, subtotal });
+    const subtotal = valor * BigInt(cantidad);
+    tickets.push({ tipo, cantidad, subtotal: pesos(subtotal) });
     total += subtotal;
   }
 
@@ -38,7 +36,7 @@ function construirCompra(evento, eventId, userId) {
     eventId,
     userId,
     tickets,
-    total
+    total: pesos(total)
   };
 }
 
@@ -47,7 +45,7 @@ export function obtenerContextoCompra() {
 }
 
 export function inicializarCompra(evento, eventId, userId) {
-  void mostrarResultadoCheckoutPro(eventId);
+  void mostrarResultadoCompra(eventId);
   const comprarBtn = document.getElementById("comprarBtn");
 
   if (!comprarBtn) {
@@ -74,7 +72,6 @@ export function inicializarCompra(evento, eventId, userId) {
     }
 
     contextoCompra = compra;
-    proCompraId = null;
     navigate("metodoPago");
   });
 }
@@ -82,39 +79,28 @@ export function inicializarCompra(evento, eventId, userId) {
 export async function continuarConMercadoPago() {
   if (!contextoCompra || proEnCurso) return;
   proEnCurso = true;
-  const boton = document.getElementById("continuarPago");
+  const botones = document.querySelectorAll(".metodo-pago-panel button");
   const aviso = document.getElementById("avisoMetodo");
-  if (boton) boton.disabled = true;
+  botones.forEach(boton => { boton.disabled = true; });
   if (aviso) aviso.textContent = "Preparando tu pago…";
   try {
-    const { data: { session }, error: authError } = await usuariosSupabase.auth.getSession();
-    if (authError || !session?.access_token) throw new Error("Iniciá sesión nuevamente.");
-    proCompraId ||= crypto.randomUUID();
-    const { data, error } = await supabase.functions.invoke("create-ticket-payment", {
-      body: {
-        buyer_token: session.access_token,
-        purchase_id: proCompraId,
-        event_id: contextoCompra.eventId,
-        tickets: contextoCompra.tickets.map(({tipo,cantidad})=>({tipo,cantidad}))
-      }
-    });
-    if (error || !data?.init_point) {
-      let message = "No se pudo iniciar el pago. Revisá la conexión y reintentá.";
-      if (error?.context) {
-        try { const detail = await error.context.json(); if (detail.error) message=detail.error; } catch {}
-      }
-      throw new Error(message);
+    const data = await iniciarPago(supabase, usuariosSupabase.auth, contextoCompra);
+    if (!data.init_point) {
+      const retorno = new URL(window.location.href);
+      retorno.searchParams.set("compra", data.purchase_id);
+      window.location.assign(retorno.href);
+    } else {
+      window.location.assign(data.init_point);
     }
-    window.location.assign(data.init_point);
   } catch (error) {
     if (aviso) aviso.textContent = error.message || "No se pudo iniciar el pago.";
   } finally {
     proEnCurso = false;
-    if (boton) boton.disabled = false;
+    botones.forEach(boton => { boton.disabled = false; });
   }
 }
 
-async function mostrarResultadoCheckoutPro(eventId) {
+async function mostrarResultadoCompra(eventId) {
   const id = new URLSearchParams(window.location.search).get("compra");
   if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
   const container = document.getElementById("eventoContainer");
@@ -170,12 +156,13 @@ async function mostrarResultadoCheckoutPro(eventId) {
             const img=document.createElement("img");
             img.alt="Código QR de tu entrada";
             img.width=240;img.height=240;
+            img.style.cssText="max-width:100%;height:auto";
             img.src=await QRCode.toDataURL(ticket.qr_token,{width:240,margin:4,errorCorrectionLevel:"M"});
             card.append(img);
           }
           codes.append(card);
         }
-      } else if (["failed","cancelled","refunded","charged_back"].includes(data.status)) {
+      } else if (["failed","rejected","cancelled","refunded","charged_back"].includes(data.status)) {
         status.textContent="La compra no tiene entradas habilitadas.";
       } else {
         status.textContent="Pago pendiente de confirmación. Si ya pagaste, actualizá el estado en unos segundos.";

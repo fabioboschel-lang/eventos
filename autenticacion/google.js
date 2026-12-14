@@ -1,124 +1,21 @@
-import {  usuariosSupabase } from "../Usuariossupabase.js";
-
-
-/*
-
-==========================================================
-
-INICIALIZAR GOOGLE
-
-==========================================================
-*/
-
+import { usuariosSupabase } from "../Usuariossupabase.js";
+import { retornoGoogle } from "../BDC/contextoVenta.js";
 
 export function inicializarGoogle() {
+  const boton = document.getElementById("googleBtn");
+  if (!boton) return;
 
-
-  const googleBtn =
-    document.getElementById(
-      "googleBtn"
-    );
-
-
-  if (!googleBtn) {
-
-    console.error(
-      "No existe el botón de Google."
-    );
-
-    return;
-
-  }
-
-
-  /*
-
-  ========================================================
-
-  LISTENER GOOGLE
-
-  ========================================================
-  */
-
-
-  googleBtn.addEventListener(
-    "click",
-    async () => {
-
-
-      /*
-
-      ======================================================
-
-      OBTENER URL ACTUAL
-
-      ======================================================
-      */
-
-
-      const redirectTo =
-        window.location.origin +
-        window.location.pathname +
-        window.location.hash;
-
-
-      /*
-
-      ======================================================
-
-      AUTENTICACIÓN CON GOOGLE
-
-      ======================================================
-      */
-
-
-      const {
-        data,
-        error
-      } =
-        await usuariosSupabase.auth.signInWithOAuth({
-
-          provider:
-            "google",
-
-          options: {
-
-            redirectTo:
-              redirectTo
-
-          }
-
-        });
-
-
-      console.log(
-        data
-      );
-
-
-      /*
-
-      ======================================================
-
-      ERROR
-
-      ======================================================
-      */
-
-
-      if (error) {
-
-        console.error(
-          error
-        );
-
-        alert(
-          "No se pudo iniciar sesión."
-        );
-
-      }
-
+  boton.addEventListener("click", async () => {
+    boton.disabled = true;
+    try {
+      const { error } = await usuariosSupabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: retornoGoogle(new URL(window.location.href)) }
+      });
+      if (error) throw error;
+    } catch {
+      boton.disabled = false;
+      alert("No se pudo iniciar sesión.");
     }
-  );
-
+  });
 }

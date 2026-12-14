@@ -227,3 +227,7 @@
     box-shadow: none;
   }
 }
+
+.metodo-pago-resumen {
+  overflow-wrap: anywhere;
+}

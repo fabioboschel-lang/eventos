@@ -26,7 +26,7 @@ Ejemplo:
 */
 
 
-const cantidadesSeleccionadas = {};
+const cantidadesSeleccionadas = Object.create(null);
 
 
 /*
@@ -276,6 +276,7 @@ export async function obtenerTickets(eventoID) {
 
     botonMenos.type =
       "button";
+    botonMenos.setAttribute("aria-label", "Quitar una entrada " + tipo);
 
 
     botonMenos.className =
@@ -324,6 +325,7 @@ export async function obtenerTickets(eventoID) {
 
     botonMas.type =
       "button";
+    botonMas.setAttribute("aria-label", "Agregar una entrada " + tipo);
 
 
     botonMas.className =
