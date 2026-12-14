@@ -2,7 +2,7 @@ import { vendedoresHabilitados } from "../config.js";
 import { leerRutaEvento } from "../eventoID.js";
 
 const DURACION_MS = 30 * 60 * 1000;
-const TOKEN = /^[0-9a-f]{48}$/;
+const TOKEN = /^(?:[0-9a-f]{48}|[A-Za-z0-9]{7})$/;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const memoria = new Map();
 const claveEvento = id => `pf:vendedor:${id}`;

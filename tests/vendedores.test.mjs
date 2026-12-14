@@ -11,7 +11,7 @@ globalThis.sessionStorage = {
   removeItem: k => almacen.delete(k)
 };
 const a = "a".repeat(48);
-const b = "b".repeat(48);
+const b = "A7k92Bx";
 const compra = {
   userId: "comprador-prueba",
   eventId: "42",

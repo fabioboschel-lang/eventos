@@ -30,6 +30,21 @@ export { supabase };
 async function iniciarApp() {
   const url = new URL(window.location.href);
   restaurarRetorno(url);
+  const corto = /^#\/v\/([A-Za-z0-9]{7})$/.exec(url.hash);
+  if (corto) {
+    try {
+      const { data, error } = await supabase.rpc("vendedores_evento", { p_token: corto[1] });
+      if (error) throw error;
+      if (!data) {
+        app.textContent = "Este enlace ya no está disponible. Pedí uno nuevo al vendedor.";
+        return;
+      }
+      url.hash = `/evento/${data}?v=${corto[1]}`;
+    } catch {
+      app.textContent = "No se pudo consultar el enlace. Volvé a cargar la página.";
+      return;
+    }
+  }
   const { id, vendedor } = leerRutaEvento(url.hash);
   if (id && vendedor !== null) url.hash = `/evento/${id}`;
   if (url.href !== window.location.href) history.replaceState(history.state, "", url);
